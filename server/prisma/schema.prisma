@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  SOLD
+}
+
+enum Category {
+  VIP
+  Premium
+  Standard
+}
+
+model Concert {
+  id       Int      @id @default(autoincrement())
+  title    String
+  startsAt DateTime
+  seats    Seat[]
+  holds    Hold[]
+}
+
+model Seat {
+  id        Int        @id @default(autoincrement())
+  concertId Int
+  concert   Concert    @relation(fields: [concertId], references: [id])
+  label     String
+  category  Category
+  price     Int
+  status    SeatStatus @default(AVAILABLE)
+  holdId    String?
+  hold      Hold?      @relation(fields: [holdId], references: [id])
+
+  @@unique([concertId, label])
+  @@index([holdId])
+}
+
+model Hold {
+  id        String   @id @default(uuid())
+  concertId Int
+  concert   Concert  @relation(fields: [concertId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+  seats     Seat[]
+  booking   Booking?
+
+  @@index([expiresAt])
+}
+
+model Booking {
+  id        String   @id @default(uuid())
+  holdId    String   @unique
+  hold      Hold     @relation(fields: [holdId], references: [id])
+  total     Int
+  createdAt DateTime @default(now())
+}
